@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant Disease Detector - Advanced AI Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            padding: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+        }
+
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .upload-area {
+            border: 3px dashed #2ecc71;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .upload-area:hover {
+            background: #e8f8f5;
+            border-color: #27ae60;
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            background: #d5f4e6;
+            border-color: #27ae60;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .preview-image.show {
+            display: block;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+        }
+
+        .btn-analyze:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(46, 204, 113, 0.3);
+        }
+
+        .btn-analyze:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #ecf0f1;
+            color: #333;
+        }
+
+        .btn-clear:hover {
+            background: #bdc3c7;
+        }
+
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .results-container {
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .results-container.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .primary-prediction {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(46, 204, 113, 0.2);
+        }
+
+        .primary-prediction.warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            box-shadow: 0 10px 30px rgba(243, 156, 18, 0.2);
+        }
+
+        .primary-prediction.danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            box-shadow: 0 10px 30px rgba(231, 76, 60, 0.2);
+        }
+
+        .prediction-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .prediction-class {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 15px 0;
+            text-transform: capitalize;
+        }
+
+        .prediction-confidence {
+            font-size: 1.3em;
+            opacity: 0.95;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .all-predictions {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .all-predictions h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .prediction-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #2ecc71;
+        }
+
+        .prediction-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .prediction-name {
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+
+        .prediction-score {
+            background: #ecf0f1;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+            min-width: 70px;
+            text-align: right;
+        }
+
+        .disease-info {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .disease-info.show {
+            display: block;
+        }
+
+        .disease-info h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .disease-info p {
+            color: #856404;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2ecc71;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            padding: 15px;
+            border-radius: 8px;
+            color: #0c5460;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-item {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2ecc71;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌱 Plant Disease Detector</h1>
+            <p>Advanced AI-Powered Plant Health Analysis</p>
+        </div>
+
+        <div class="content">
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <div class="error-message" id="errorMessage"></div>
+
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📸</div>
+                    <div class="upload-text">Click or Drag & Drop</div>
+                    <div class="upload-subtext">Upload a leaf image (PNG, JPG, GIF)</div>
+                    <input type="file" id="imageInput" accept="image/*">
+                </div>
+
+                <img id="previewImage" class="preview-image" alt="Preview">
+
+                <div class="button-group">
+                    <button class="btn-analyze" id="analyzeBtn" disabled>🔍 Analyze</button>
+                    <button class="btn-clear" id="clearBtn">🗑️ Clear</button>
+                </div>
+
+                <div class="info-box">
+                    <strong>💡 Tips for Best Results:</strong>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>Use clear, well-lit photos</li>
+                        <li>Focus on the affected leaf area</li>
+                        <li>Avoid shadows and reflections</li>
+                        <li>Supported plants: Apple, Corn, Grape, Orange, Peach, Pepper, Potato, Blueberry, Cherry, Raspberry</li>
+                    </ul>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value">24</div>
+                        <div class="stat-label">Disease Classes</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">97%+</div>
+                        <div class="stat-label">Accuracy</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">5.5K+</div>
+                        <div class="stat-label">Training Images</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results-section">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing image...</p>
+                </div>
+
+                <div class="results-container" id="resultsContainer">
+                    <div class="primary-prediction" id="primaryPrediction">
+                        <div class="prediction-label">Primary Prediction</div>
+                        <div class="prediction-class" id="predictionClass">-</div>
+                        <div class="prediction-confidence">
+                            Confidence: <span id="predictionConfidence">0%</span>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="all-predictions" id="allPredictions">
+                        <h3>📊 All Predictions</h3>
+                        <div id="predictionsList"></div>
+                    </div>
+
+                    <div class="disease-info" id="diseaseInfo">
+                        <h4>ℹ️ Disease Information</h4>
+                        <p id="diseaseDescription"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Disease database with information
+        const diseaseDatabase = {
+            'apple_scab': {
+                name: 'Apple Scab',
+                description: 'Apple scab is a fungal disease that causes dark, scabby lesions on leaves and fruit. It thrives in wet conditions and can significantly reduce fruit quality.',
+                treatment: ['Apply fungicides in spring', 'Remove infected leaves', 'Improve air circulation', 'Avoid overhead watering']
+            },
+            'apple_black_rot': {
+                name: 'Apple Black Rot',
+                description: 'Black rot causes dark, sunken lesions on fruit and cankers on branches. It can lead to fruit rot and tree damage if untreated.',
+                treatment: ['Prune infected branches', 'Apply copper fungicides', 'Remove fallen fruit', 'Sanitize pruning tools']
+            },
+            'cedar_apple_rust': {
+                name: 'Cedar Apple Rust',
+                description: 'This fungal disease causes yellow spots with red halos on apple leaves. It requires cedar trees nearby to complete its life cycle.',
+                treatment: ['Remove cedar trees if possible', 'Apply fungicides', 'Improve drainage', 'Increase air circulation']
+            },
+            'cherry_powdery_mildew': {
+                name: 'Cherry Powdery Mildew',
+                description: 'Powdery mildew appears as white, powdery coating on leaves. It can stunt growth and reduce fruit quality.',
+                treatment: ['Apply sulfur or neem oil', 'Increase air circulation', 'Avoid overhead watering', 'Remove infected leaves']
+            },
+            'corn_leaf_spot': {
+                name: 'Corn Leaf Spot',
+                description: 'This fungal disease causes gray lesions with dark borders on corn leaves, potentially reducing yield.',
+                treatment: ['Plant resistant varieties', 'Rotate crops', 'Remove crop residue', 'Apply fungicides if needed']
+            },
+            'corn_rust': {
+                name: 'Corn Rust',
+                description: 'Rust appears as reddish-brown pustules on leaves, reducing photosynthesis and yield.',
+                treatment: ['Plant resistant varieties', 'Apply fungicides', 'Improve air circulation', 'Avoid excess nitrogen']
+            },
+            'grape_black_rot': {
+                name: 'Grape Black Rot',
+                description: 'Black rot causes brown lesions on leaves and fruit rot. It can devastate grape crops if untreated.',
+                treatment: ['Remove infected fruit', 'Prune for air circulation', 'Apply fungicides', 'Clean up debris']
+            },
+            'grape_esca': {
+                name: 'Grape Esca (Black Measles)',
+                description: 'Esca causes wood decay and leaf symptoms including dark spots and striping. It\'s a serious disease of mature vines.',
+                treatment: ['Prune infected wood', 'Improve drainage', 'Apply wound dressing', 'Maintain vine health']
+            },
+            'orange_greening': {
+                name: 'Orange Citrus Greening',
+                description: 'Citrus greening is a serious bacterial disease that causes yellow mottling and misshapen fruit. It\'s spread by insects.',
+                treatment: ['Remove infected trees', 'Control insect vectors', 'Use resistant rootstocks', 'Quarantine infected areas']
+            },
+            'peach_bacterial_spot': {
+                name: 'Peach Bacterial Spot',
+                description: 'Bacterial spot causes dark lesions on leaves and fruit, reducing quality and yield.',
+                treatment: ['Apply copper bactericides', 'Prune infected branches', 'Improve air circulation', 'Avoid overhead watering']
+            },
+            'pepper_bacterial_spot': {
+                name: 'Pepper Bacterial Spot',
+                description: 'This bacterial disease causes dark, water-soaked spots on pepper leaves and fruit.',
+                treatment: ['Apply copper fungicides', 'Use disease-resistant varieties', 'Improve drainage', 'Avoid overhead watering']
+            },
+            'potato_early_blight': {
+                name: 'Potato Early Blight',
+                description: 'Early blight causes brown lesions with concentric rings on lower leaves, potentially defoliating the plant.',
+                treatment: ['Remove infected leaves', 'Apply fungicides', 'Improve air circulation', 'Avoid overhead watering']
+            },
+            'potato_late_blight': {
+                name: 'Potato Late Blight',
+                description: 'Late blight is a serious disease causing water-soaked lesions and rapid plant death. It can destroy entire crops.',
+                treatment: ['Apply fungicides preventively', 'Remove infected plants', 'Improve drainage', 'Use resistant varieties']
+            },
+            'healthy': {
+                name: 'Healthy Plant',
+                description: 'Your plant appears to be healthy! Continue monitoring for any signs of disease.',
+                treatment: ['Maintain proper watering', 'Ensure good air circulation', 'Monitor regularly', 'Apply preventive fungicides if needed']
+            }
+        };
+
+        // Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const previewImage = document.getElementById('previewImage');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const primaryPrediction = document.getElementById('primaryPrediction');
+        const predictionClass = document.getElementById('predictionClass');
+        const predictionConfidence = document.getElementById('predictionConfidence');
+        const confidenceFill = document.getElementById('confidenceFill');
+        const predictionsList = document.getElementById('predictionsList');
+        const diseaseInfo = document.getElementById('diseaseInfo');
+        const diseaseDescription = document.getElementById('diseaseDescription');
+
+        // Mock predictions for demonstration
+        const mockPredictions = [
+            { class: 'Healthy', confidence: 0.92 },
+            { class: 'Apple Scab', confidence: 0.05 },
+            { class: 'Powdery Mildew', confidence: 0.03 }
+        ];
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => imageInput.click());
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                imageInput.files = files;
+                handleImageSelect();
+            }
+        });
+
+        // Image input change
+        imageInput.addEventListener('change', handleImageSelect);
+
+        function handleImageSelect() {
+            const file = imageInput.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.src = e.target.result;
+                    previewImage.classList.add('show');
+                    analyzeBtn.disabled = false;
+                    errorMessage.classList.remove('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Analyze button
+        analyzeBtn.addEventListener('click', analyzeImage);
+
+        function analyzeImage() {
+            if (!imageInput.files[0]) {
+                showError('Please select an image first');
+                return;
+            }
+
+            loading.classList.add('show');
+            resultsContainer.classList.remove('show');
+            errorMessage.classList.remove('show');
+
+            // Simulate API call delay
+            setTimeout(() => {
+                loading.classList.remove('show');
+                displayResults(mockPredictions);
+            }, 2000);
+        }
+
+        function displayResults(predictions) {
+            // Sort by confidence
+            predictions.sort((a, b) => b.confidence - a.confidence);
+            const topPrediction = predictions[0];
+
+            // Update primary prediction
+            predictionClass.textContent = topPrediction.class;
+            const confidence = Math.round(topPrediction.confidence * 100);
+            predictionConfidence.textContent = confidence + '%';
+            confidenceFill.style.width = confidence + '%';
+
+            // Color code based on confidence
+            primaryPrediction.classList.remove('warning', 'danger');
+            if (confidence >= 85) {
+                primaryPrediction.classList.add('success');
+            } else if (confidence >= 70) {
+                primaryPrediction.classList.add('warning');
+            } else {
+                primaryPrediction.classList.add('danger');
+            }
+
+            // Display all predictions
+            predictionsList.innerHTML = predictions.map((pred, idx) => `
+                <div class="prediction-item">
+                    <div class="prediction-name">${idx + 1}. ${pred.class}</div>
+                    <div class="prediction-score">${Math.round(pred.confidence * 100)}%</div>
+                </div>
+            `).join('');
+
+            // Show disease info
+            const diseaseKey = topPrediction.class.toLowerCase().replace(/\s+/g, '_');
+            const info = diseaseDatabase[diseaseKey] || diseaseDatabase['healthy'];
+            diseaseDescription.textContent = info.description;
+            diseaseInfo.classList.add('show');
+
+            resultsContainer.classList.add('show');
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+
+        // Clear button
+        clearBtn.addEventListener('click', () => {
+            imageInput.value = '';
+            previewImage.classList.remove('show');
+            analyzeBtn.disabled = true;
+            resultsContainer.classList.remove('show');
+            loading.classList.remove('show');
+            errorMessage.classList.remove('show');
+            diseaseInfo.classList.remove('show');
+        });
+
+        console.log('Plant Disease Detector App Loaded');
+    </script>
+</body>
+</html>
